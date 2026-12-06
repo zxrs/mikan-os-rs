@@ -1,31 +1,31 @@
 use crate::Result;
 
 pub struct ArrayQueue<T, const N: usize> {
-    data: [T; N],
+    data: [Option<T>; N],
 }
 
-impl<T, const N: usize> ArrayQueue<T, N> {
+impl<T: Copy, const N: usize> ArrayQueue<T, N> {
     pub fn new() -> Self {
-        todo!()
+        Self { data: [None; _] }
     }
 
-    pub fn push(&self, value: T) -> Result<()> {
-        todo!()
+    pub fn push(&mut self, value: T) {
+        self.data.rotate_left(1);
+        if let Some(last) = self.data.last_mut() {
+            *last = Some(value);
+        }
     }
 
-    pub fn pop(&self) -> Result<T> {
-        todo!()
+    pub fn pop(&mut self) -> Option<T> {
+        let pos = self.data.iter().position(|v| v.is_some())?;
+        self.data.get_mut(pos)?.take()
     }
 
     pub fn count(&self) -> usize {
-        todo!()
+        self.data.iter().filter(|v| v.is_some()).count()
     }
 
     pub fn capacity(&self) -> usize {
         self.data.len()
-    }
-
-    pub fn first(&self) -> Option<&T> {
-        self.data.first()
     }
 }
