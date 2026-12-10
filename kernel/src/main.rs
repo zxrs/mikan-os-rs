@@ -12,16 +12,17 @@ mod macros;
 #[rustfmt::skip]
 r#mod!(fonts, console, frame_buffer, graphics, mouse, pci, x86, usb, interrupt, queue);
 
-use console::console;
-use frame_buffer::{BGRPixelWriter, FrameBufferConfig, PixelFormat, Rgb, pixel_writer};
-use graphics::{Vector2D, draw_rectangle};
-use interrupt::{
+use crate::console::console;
+use crate::frame_buffer::{BGRPixelWriter, FrameBufferConfig, PixelFormat, Rgb, pixel_writer};
+use crate::graphics::{Vector2D, draw_rectangle};
+use crate::interrupt::{
     DescriptorType, IDT, InterruptDescriptor, InterruptFrame, InterruptVector, make_idt_attr,
     notify_end_of_interrupt, set_idt_entry,
 };
-use mouse::mouse_cursor;
-use pci::{DEVICES, read_bar, scan_all_bus};
-use usb::xhc;
+use crate::mouse::mouse_cursor;
+use crate::pci::{DEVICES, read_bar, scan_all_bus};
+use crate::queue::ArrayQueue;
+use crate::usb::xhc;
 
 pub type Result<T> = core::result::Result<T, &'static str>;
 
