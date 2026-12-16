@@ -4,7 +4,7 @@ pub struct ArrayQueue<T, const N: usize> {
 }
 
 impl<T: Copy, const N: usize> ArrayQueue<T, N> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             pos: 0,
             data: [None; _],
@@ -12,7 +12,7 @@ impl<T: Copy, const N: usize> ArrayQueue<T, N> {
     }
 
     pub fn push(&mut self, value: T) {
-        if self.pos - 1 > self.capacity() {
+        if self.pos > self.capacity() - 1 {
             self.data.rotate_left(1);
             if let Some(last) = self.data.last_mut() {
                 *last = Some(value);

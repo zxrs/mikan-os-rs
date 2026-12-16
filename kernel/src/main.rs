@@ -40,6 +40,18 @@ impl<T> Global<T> {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+enum MessageType {
+    InterruptXHCI,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Message {
+    typ: MessageType,
+}
+
+static mut MAIN_QUEUE: ArrayQueue<Message, 32> = ArrayQueue::new();
+
 #[unsafe(no_mangle)]
 extern "C" fn kernel_main(frame_buffer_config: &'static mut FrameBufferConfig) -> ! {
     main(frame_buffer_config).unwrap();
@@ -129,10 +141,33 @@ fn main(frame_buffer_config: &'static mut FrameBufferConfig) -> Result<()> {
     xhc.initialize()?;
     xhc.run()?;
 
-    x86::sti();
+    // x86::sti();
 
     usb::register_mouse_observer(mouse_observer);
     xhc.configure_port();
+
+    loop {
+        x86::cli();
+        let queue = unsafe { &mut *{ &raw mut MAIN_QUEUE } };
+
+        if queue.count() == 0 {
+            x86::sti();
+            x86::halt();
+            continue;
+        }
+
+        let msg = queue.pop().unwrap();
+        x86::sti();
+
+        match msg.typ {
+            MessageType::InterruptXHCI => {
+                while xhc.process_event_ring_has_front() {
+                    xhc.process_event();
+                }
+            }
+            _ => {}
+        };
+    }
 
     Ok(())
 }
@@ -142,12 +177,10 @@ extern "C" fn mouse_observer(dx: i8, dy: i8) {
 }
 
 extern "x86-interrupt" fn interrupt_handler_xhci(_: InterruptFrame) {
-    let xhc = xhc();
-    while xhc.process_event_ring_has_front() {
-        if xhc.process_event() > 0 {
-            dbg!();
-        }
-    }
+    let queue = unsafe { &mut *{ &raw mut MAIN_QUEUE } };
+    queue.push(Message {
+        typ: MessageType::InterruptXHCI,
+    });
     notify_end_of_interrupt();
 }
 
