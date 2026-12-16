@@ -12,7 +12,7 @@ impl<T: Copy, const N: usize> ArrayQueue<T, N> {
     }
 
     pub fn push(&mut self, value: T) {
-        if self.pos > self.capacity() - 1 {
+        if self.pos >= self.capacity() {
             self.data.rotate_left(1);
             if let Some(last) = self.data.last_mut() {
                 *last = Some(value);
@@ -28,7 +28,7 @@ impl<T: Copy, const N: usize> ArrayQueue<T, N> {
     pub fn pop(&mut self) -> Option<T> {
         let ret = self.data.first_mut()?.take();
         self.data.rotate_left(1);
-        self.pos -= 1;
+        self.pos = self.pos.saturating_sub(1);
         ret
     }
 
