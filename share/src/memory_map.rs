@@ -1,4 +1,5 @@
 pub const MEMORY_MAP_SIZE: usize = 4096 * 4;
+pub const UEFI_PAGE_SIZE: usize = 4096;
 
 #[allow(unused)]
 #[repr(u32)]
@@ -31,6 +32,14 @@ pub struct EFIMemoryDescriptor {
     pub virtual_start: u64,
     pub number_of_pages: u64,
     pub attribute: u64,
+}
+
+impl EFIMemoryDescriptor {
+    pub fn is_available(&self) -> bool {
+        self.typ.eq(&MemoryType::BootServicesCode)
+            || self.typ.eq(&MemoryType::BootServicesData)
+            || self.typ.eq(&MemoryType::ConventionalMemory)
+    }
 }
 
 #[derive(Debug)]

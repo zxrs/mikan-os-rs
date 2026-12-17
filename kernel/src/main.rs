@@ -54,6 +54,11 @@ struct Message {
 
 static mut MAIN_QUEUE: ArrayQueue<Message, 32> = ArrayQueue::new();
 
+#[repr(align(16))]
+struct KernelMainStack([u8; 1024 * 1024]);
+
+static mut KERNEL_MAIN_STACK: KernelMainStack = KernelMainStack([0; 1024 * 1024]);
+
 #[unsafe(no_mangle)]
 extern "C" fn kernel_main(
     frame_buffer_config: &'static mut FrameBufferConfig,
@@ -146,11 +151,11 @@ fn main(
 
     memory_map
         .iter()
-        .filter(|d| d.typ.eq(&MemoryType::ConventionalMemory))
+        .filter(|d| d.is_available())
         .for_each(|d| {
             println!(
-                "num pages: {}, pysical start: 0x{:x}",
-                d.number_of_pages, d.physical_start
+                "type: {:?}, num pages: {}, pysical start: 0x{:x},",
+                d.typ, d.number_of_pages, d.physical_start
             );
         });
 

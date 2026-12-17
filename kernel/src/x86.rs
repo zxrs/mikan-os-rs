@@ -37,3 +37,14 @@ pub struct IdtParam {
 pub fn load_idt(param: &IdtParam) {
     unsafe { asm!("lidt [rcx]", in("rcx") param) };
 }
+
+pub fn switch_rsp(new_rsp: usize, kernel_main_new_stack: fn() -> !) {
+    unsafe {
+        asm!(
+            "mov rsp, {0:r}",
+            "jmp {1:r}",
+            in(reg) new_rsp,
+            in(reg) kernel_main_new_stack
+        );
+    }
+}
