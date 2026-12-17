@@ -5,6 +5,7 @@
 
 use core::fmt::Write;
 use core::slice;
+use share::memory_map::{MemoryDescriptorVisitor, MemoryMap};
 use utf16_lit::utf16_null as w;
 
 static mut WRITER: Option<EFISimpleTextOutputProtocolWriter<'_>> = None;
@@ -20,7 +21,6 @@ use uefi::{
     CChar, EFIAllocateType, EFIFileInfo, EFIGraphicsOutputProtocol, EFIHandle,
     EFILoadedImageProtocol, EFIMemoryType, EFISimpleFileSystemProtocol,
     EFISimpleTextOutputProtocolWriter, EFISystemTable, FileAttributes, FileMode,
-    MemoryDescriptorVisitor,
 };
 
 /// [4.1.1. EFI_IMAGE_ENTRY_POINT](https://uefi.org/specs/UEFI/2.11/04_EFI_System_Table.html#efi-image-entry-point)
@@ -153,11 +153,11 @@ fn efi_main(image_handle: EFIHandle, system_table: &'static EFISystemTable) -> !
     };
 
     let entry_point = unsafe {
-        core::mem::transmute::<*const u8, extern "sysv64" fn(&FrameBufferConfig)>(
+        core::mem::transmute::<*const u8, extern "sysv64" fn(&FrameBufferConfig, &MemoryMap)>(
             kernel_ehdr.entry_addr() as *const u8,
         )
     };
-    entry_point(&config);
+    entry_point(&config, &memory_map);
 
     // cube::rotate(system_table, frame_buffer);
 

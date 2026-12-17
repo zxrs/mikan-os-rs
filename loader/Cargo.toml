@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 utf16_lit = "2.0"
+share = { path = "../share" }

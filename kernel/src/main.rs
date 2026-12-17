@@ -12,6 +12,8 @@ mod macros;
 #[rustfmt::skip]
 r#mod!(fonts, console, frame_buffer, graphics, mouse, pci, x86, usb, interrupt, queue);
 
+use share::memory_map::{MemoryMap, MemoryType};
+
 use crate::console::console;
 use crate::frame_buffer::{BGRPixelWriter, FrameBufferConfig, PixelFormat, Rgb, pixel_writer};
 use crate::graphics::{Vector2D, draw_rectangle};
@@ -53,14 +55,20 @@ struct Message {
 static mut MAIN_QUEUE: ArrayQueue<Message, 32> = ArrayQueue::new();
 
 #[unsafe(no_mangle)]
-extern "C" fn kernel_main(frame_buffer_config: &'static mut FrameBufferConfig) -> ! {
-    main(frame_buffer_config).unwrap();
+extern "C" fn kernel_main(
+    frame_buffer_config: &'static mut FrameBufferConfig,
+    memory_map: &'static MemoryMap,
+) -> ! {
+    main(frame_buffer_config, memory_map).unwrap();
     loop {
         x86::halt();
     }
 }
 
-fn main(frame_buffer_config: &'static mut FrameBufferConfig) -> Result<()> {
+fn main(
+    frame_buffer_config: &'static mut FrameBufferConfig,
+    memory_map: &'static MemoryMap,
+) -> Result<()> {
     frame_buffer_config.frame_buffer().fill(0);
     let writer = match frame_buffer_config.pixel_format {
         PixelFormat::BGRR => BGRPixelWriter::new(frame_buffer_config),
@@ -135,6 +143,16 @@ fn main(frame_buffer_config: &'static mut FrameBufferConfig) -> Result<()> {
         "xhc_bar: 0x{:08x}, xhc_mmio_base: 0x{:08x}",
         xhc_bar, xhc_mmio_base
     );
+
+    memory_map
+        .iter()
+        .filter(|d| d.typ.eq(&MemoryType::ConventionalMemory))
+        .for_each(|d| {
+            println!(
+                "num pages: {}, pysical start: 0x{:x}",
+                d.number_of_pages, d.physical_start
+            );
+        });
 
     usb::init(xhc_mmio_base as usize);
     let xhc = xhc();
