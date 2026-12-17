@@ -62,10 +62,11 @@ impl PixelWriter for BGRPixelWriter {
     }
 
     fn write(&mut self, x: u32, y: u32, rgb: Rgb) -> Result<()> {
-        let pixel = self.pixel_at(x, y).ok_or("out of buffer")?;
-        pixel[0] = rgb.b;
-        pixel[1] = rgb.g;
-        pixel[2] = rgb.r;
+        if let Some(pixel) = self.pixel_at(x, y) {
+            pixel[0] = rgb.b;
+            pixel[1] = rgb.g;
+            pixel[2] = rgb.r;
+        }
         Ok(())
     }
 }
